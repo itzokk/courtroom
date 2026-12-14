@@ -36,6 +36,11 @@ CHARGE = "The case fails as stated: it should not go ahead the way it is describ
 
 # ---------- state ----------
 
+def read_text(path):
+    with open(path, encoding="utf-8") as stream:
+        return stream.read()
+
+
 def load_jurors():
     with open(os.path.join(HERE, "jurors.json")) as f:
         return json.load(f)
@@ -190,7 +195,7 @@ def parse_vote(text):
 def tally(state):
     rows = []
     for j, juror in zip(jobs(state, "jury"), state["jury"]):
-        text = open(j["output"]).read() if done(j) else ""
+        text = read_text(j["output"]) if done(j) else ""
         v = parse_vote(text)
         rows.append({"juror": juror["name"], "vote": v["vote"] if v else "NO VOTE",
                      "reason": v["reason"] if v else "", "fact": v["fact"] if v else "",
@@ -219,10 +224,10 @@ def verdict_line(t):
 
 def render(state):
     t = tally(state)
-    case = open(os.path.join(state["dir"], "case.md")).read().strip()
+    case = read_text(os.path.join(state["dir"], "case.md")).strip()
     first = case.splitlines()[0].lstrip("# ").strip() if case else "(empty case)"
     judge = jobs(state, "judge")[0]
-    judgment = open(judge["output"]).read().strip() if done(judge) else "_The judge has not ruled yet._"
+    judgment = read_text(judge["output"]).strip() if done(judge) else "_The judge has not ruled yet._"
     lines = ["# The verdict: %s" % verdict_line(t), "",
              "**The case:** %s" % first, "", "**The charge:** %s" % CHARGE, "",
              "## How the jury voted", "", "| Juror | Vote | Why |", "|---|---|---|"]
@@ -250,7 +255,7 @@ def cmd_init(args):
     n = jury_size(args)
     if not os.path.exists(args.case_file):
         sys.exit("court: case file not found: %s" % args.case_file)
-    case = open(args.case_file).read().strip()
+    case = read_text(args.case_file).strip()
     if not case:
         sys.exit("court: the case file is empty")
     seed = args.seed if args.seed is not None else random.randrange(1, 10 ** 6)
